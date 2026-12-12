@@ -1342,7 +1342,9 @@ final class PlayerService: ObservableObject {
         }
         unblockSource = resolved.unblockSource
         if let source = resolved.unblockSource {
-            ToastCenter.shared.show(String(localized: "已使用第三方音源：\(source)"))
+            if SettingsManager.shared.thirdPartyVIPReminder {
+                ToastCenter.shared.show(String(localized: "已使用第三方音源：\(source)"))
+            }
         }
         if resolved.isTrial {
             isTrial = true

@@ -1014,7 +1014,9 @@ final class PlayerService: ObservableObject {
         )
         guard case .loaded = loadResult else { return false }
 
-        ToastCenter.shared.show(String(localized: "已使用第三方音源：\(unblocked.displayName)"))
+        if SettingsManager.shared.thirdPartyVIPReminder {
+            ToastCenter.shared.show(String(localized: "已使用第三方音源：\(unblocked.displayName)"))
+        }
         return true
     }
 
