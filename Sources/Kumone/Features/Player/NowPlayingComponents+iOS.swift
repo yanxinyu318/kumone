@@ -765,7 +765,7 @@ final class NowPlayingTrackMetaView: UIView {
 
 /// The big cover (`artworkView`): rounded, shadowed, a touch smaller while
 /// paused; tapping opens the album when the setting asks for it.
-final class NowPlayingArtworkView: UIControl {
+final class NowPlayingArtworkView: UIControl, UIGestureRecognizerDelegate {
     private let shadowView = UIView()
     private let clip = UIView()
     private let placeholder = UIImageView()
@@ -778,6 +778,11 @@ final class NowPlayingArtworkView: UIControl {
     private var albumID: Int?
     /// When set, taps go here instead of opening the album.
     var onTap: (() -> Void)?
+    /// Paused shrink (see `setPlaying`), composed with the swipe offset so
+    /// the two never fight over `transform`.
+    private var pausedScale: CGFloat = 1
+    /// Horizontal follow-finger offset while swiping to change track.
+    private var swipeOffset: CGFloat = 0
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -798,6 +803,11 @@ final class NowPlayingArtworkView: UIControl {
         applyShadow()
         addTarget(self, action: #selector(tapped), for: .touchUpInside)
         accessibilityIdentifier = "immersiveArtwork"
+        // 左右滑动切歌（设置里可关，默认开）：左滑下一首，右滑上一首。
+        let swipe = UIPanGestureRecognizer(target: self, action: #selector(handleSwipe(_:)))
+        swipe.maximumNumberOfTouches = 1
+        swipe.delegate = self
+        addGestureRecognizer(swipe)
     }
 
     @available(*, unavailable)
@@ -833,13 +843,48 @@ final class NowPlayingArtworkView: UIControl {
 
     func setPlaying(_ playing: Bool, animated: Bool) {
         guard scalesWhenPaused else { return }
-        let transform: CGAffineTransform = playing ? .identity : CGAffineTransform(scaleX: 0.95, y: 0.95)
+        pausedScale = playing ? 1 : 0.95
         guard animated, window != nil, !UIAccessibility.isReduceMotionEnabled else {
-            self.transform = transform
+            applyTransform()
             return
         }
         let animator = UIViewPropertyAnimator(duration: 0, timingParameters: SpringTiming.parameters(response: 0.4, damping: 0.6))
-        animator.addAnimations { self.transform = transform }
+        animator.addAnimations { self.applyTransform() }
+        animator.startAnimation()
+    }
+
+    private func applyTransform() {
+        transform = CGAffineTransform(translationX: swipeOffset, y: 0)
+            .scaledBy(x: pausedScale, y: pausedScale)
+    }
+
+    @objc private func handleSwipe(_ pan: UIPanGestureRecognizer) {
+        let translation = pan.translation(in: self).x
+        switch pan.state {
+        case .changed:
+            swipeOffset = translation
+            applyTransform()
+        case .ended:
+            let velocity = pan.velocity(in: self).x
+            if translation < -60 || velocity < -500 {
+                NowPlayingFeedback.tap()
+                PlayerService.shared.next()
+            } else if translation > 60 || velocity > 500 {
+                NowPlayingFeedback.tap()
+                PlayerService.shared.previous()
+            }
+            settleSwipe()
+        case .cancelled, .failed:
+            settleSwipe()
+        default:
+            break
+        }
+    }
+
+    private func settleSwipe() {
+        swipeOffset = 0
+        let animator = UIViewPropertyAnimator(duration: 0, timingParameters: SpringTiming.parameters(response: 0.4, damping: 0.8))
+        animator.addAnimations { self.applyTransform() }
         animator.startAnimation()
     }
 
@@ -863,6 +908,17 @@ final class NowPlayingArtworkView: UIControl {
         } else if let albumID {
             AppRouter.shared.open(.album(albumID))
         }
+    }
+
+    /// Only claim clearly horizontal drags, and only while the setting is
+    /// on; vertical pulls stay with the card's pull-to-dismiss. (UIView
+    /// declares this method without the delegate conformance, hence
+    /// `override` here plus explicit conformance on the class.)
+    override func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+        guard SettingsManager.shared.swipeToChangeTrack,
+              let pan = gestureRecognizer as? UIPanGestureRecognizer else { return true }
+        let velocity = pan.velocity(in: self)
+        return abs(velocity.x) > abs(velocity.y) * 1.2
     }
 }
 
