@@ -168,6 +168,10 @@ final class SettingsViewController: SettingsListController, UIDocumentPickerDele
             }
             return row
         }
+        rows.append(toggle("vipReminder", String(localized: "第三方播放会员歌提醒"),
+                           settings.thirdPartyVIPReminder) { [settings] in
+            settings.thirdPartyVIPReminder = $0
+        })
         var importRow = SettingsRow(id: "sourceImport", title: CustomSourceImport.importTitle,
                                     kind: .button(destructive: false, busy: false) {})
         importRow.image = "plus.circle"
@@ -264,6 +268,11 @@ final class SettingsViewController: SettingsListController, UIDocumentPickerDele
                 settings.swipeToComments = $0
             },
             caption("swipeCaption", String(localized: "关闭后仍可在播放页菜单中「查看评论」")),
+            toggle("swipeTrack", String(localized: "左右滑动切歌"),
+                   subtitle: String(localized: "左滑下一首，右滑上一首"),
+                   settings.swipeToChangeTrack) {
+                settings.swipeToChangeTrack = $0
+            },
             toggle("haptics", String(localized: "触感反馈"), settings.hapticsEnabled) {
                 settings.hapticsEnabled = $0
             },
