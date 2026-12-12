@@ -143,6 +143,8 @@ final class SettingsManager: ObservableObject {
         static let openAlbumOnArtworkClick = "settings.openAlbumOnArtworkClick"
         static let swipeToComments = "settings.swipeToComments"
         static let hapticsEnabled = "settings.hapticsEnabled"
+        static let thirdPartyVIPReminder = "settings.thirdPartyVIPReminder"
+        static let swipeToChangeTrack = "settings.swipeToChangeTrack"
         static let showTranslation = "settings.showLyricsTranslation"
         static let showRomaji = "settings.showLyricsRomaji"  // migrated to `annotation`
         static let annotation = "settings.lyricsAnnotation"
@@ -276,6 +278,16 @@ final class SettingsManager: ObservableObject {
     /// play / pause, skip and like (#215). On by default.
     @Published var hapticsEnabled: Bool {
         didSet { UserDefaults.standard.set(hapticsEnabled, forKey: Keys.hapticsEnabled) }
+    }
+
+    /// 第三方音源播会员歌时弹“已使用第三方音源：xxx”提醒。关掉就不弹，默认开。
+    @Published var thirdPartyVIPReminder: Bool {
+        didSet { UserDefaults.standard.set(thirdPartyVIPReminder, forKey: Keys.thirdPartyVIPReminder) }
+    }
+
+    /// 播放页封面左右滑动切歌：左滑下一首，右滑上一首。默认开。
+    @Published var swipeToChangeTrack: Bool {
+        didSet { UserDefaults.standard.set(swipeToChangeTrack, forKey: Keys.swipeToChangeTrack) }
     }
 
     @Published var showLyricsTranslation: Bool {
@@ -576,6 +588,8 @@ final class SettingsManager: ObservableObject {
         openAlbumOnArtworkClick = defaults.flag(Keys.openAlbumOnArtworkClick, default: true)
         swipeToComments = defaults.flag(Keys.swipeToComments, default: true)
         hapticsEnabled = defaults.flag(Keys.hapticsEnabled, default: true)
+        thirdPartyVIPReminder = defaults.flag(Keys.thirdPartyVIPReminder, default: true)
+        swipeToChangeTrack = defaults.flag(Keys.swipeToChangeTrack, default: true)
         showLyricsTranslation = defaults.flag(Keys.showTranslation, default: true)
         // Carry over the old on/off romaji toggle for anyone who had it on.
         lyricsAnnotation = defaults.string(forKey: Keys.annotation).flatMap(LyricsAnnotation.init)
