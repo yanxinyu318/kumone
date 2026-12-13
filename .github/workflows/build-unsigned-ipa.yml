@@ -11,7 +11,7 @@ permissions:
 
 env:
   APP_NAME: Kumone
-  VERSION: "0.4.1"
+  VERSION: "0.4.2"
 
 jobs:
   ios:
